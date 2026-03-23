@@ -1,0 +1,38 @@
+name: Full HTML CI CD
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Build App1 in ACR
+      run: az acr build --registry carlos69lamejor --image app1:latest apps/app1
+
+    - name: Build App2 in ACR
+      run: az acr build --registry carlos69lamejor --image app2:latest apps/app2
+
+    - name: Terraform Init
+      run: cd terraform && terraform init
+
+    - name: Terraform Apply
+      run: cd terraform && terraform apply -auto-approve
+
+    - name: Get AKS Credentials
+      run: az aks get-credentials --resource-group rg-k8s-lab6 --name aks-lab --overwrite-existing
+
+    - name: Install Ingress
+      run: kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+
+    - name: Deploy Apps
+      run: kubectl apply -f k8s
